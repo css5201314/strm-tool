@@ -78,7 +78,7 @@ button:disabled{opacity:.5;cursor:not-allowed}
   <div class="sw"><span>同时复制元数据<small>一般不需要:刮削由 Kodi 在 F 盘完成</small></span><input type="checkbox" id="copy_meta"></div>
   <label>元数据扩展名</label><input type="text" id="meta_ext">
   <div class="sw"><span>覆盖已存在文件<small>关闭则增量更新,只生成新增</small></span><input type="checkbox" id="overwrite"></div>
-  <div class="sw"><span>URL 编码路径<small>HTTP 模式建议开启</small></span><input type="checkbox" id="encode"></div>
+  <div class="sw"><span>Kodi 兼容编码<small>HTTP / SMB 模式自动 UTF-8 百分号编码(空格、中文、# ? % & [ ] 等),已固定开启</small></span><input type="checkbox" id="encode" checked disabled></div>
   <div class="sw"><span>清理失效 strm<small>网盘已删除的视频,同步删除其 strm</small></span><input type="checkbox" id="clean"></div>
  </div>
  <div class="card"><h2><span class="num">4</span>开始</h2>
@@ -94,17 +94,17 @@ button:disabled{opacity:.5;cursor:not-allowed}
 
 <script>
 const $=id=>document.getElementById(id);
-const T=['source','output','smb_host','smb_share','custom_prefix','source_root','video_ext','meta_ext'],B=['copy_meta','overwrite','encode','clean'];
+const T=['source','output','smb_host','smb_share','custom_prefix','source_root','video_ext','meta_ext'],B=['copy_meta','overwrite','clean'];
 let mode='smb',since=0,timer=null,target='',curP='';
 function get(){const c={mode};T.forEach(k=>c[k]=$(k).value.trim());B.forEach(k=>c[k]=$(k).checked);return c}
 async function init(){const c=await (await fetch('/api/config')).json();T.forEach(k=>$(k).value=c[k]);B.forEach(k=>$(k).checked=c[k]);setMode(c.mode);
  document.querySelectorAll('input').forEach(i=>i.addEventListener('input',pv));
  document.querySelectorAll('#seg div').forEach(d=>d.onclick=()=>setMode(d.dataset.m))}
 function setMode(m){mode=m;document.querySelectorAll('#seg div').forEach(d=>d.classList.toggle('on',d.dataset.m==m));
- $('f_smb').style.display=(m=='smb'||m=='unc')?'':'none';$('f_http').style.display=m=='http'?'':'none';if(m=='http')$('encode').checked=true;pv()}
+ $('f_smb').style.display=(m=='smb'||m=='unc')?'':'none';$('f_http').style.display=m=='http'?'':'none';pv()}
 function pv(){const c=get();let root=c.source_root.replace(/\\/g,'/').replace(/\/$/,''),s=c.source.replace(/\\/g,'/');
  let rel=s.toLowerCase().startsWith(root.toLowerCase())?s.slice(root.length).replace(/^\//,''):s.split('/').pop();
- rel=(rel?rel+'/':'')+'ABC-123/ABC-123.mp4';const e=c.encode?(x=>x.split('/').map(encodeURIComponent).join('/')):(x=>x);
+ rel=(rel?rel+'/':'')+'中文 片名 [1080p]#1/ABC-123.mp4';const e=(mode=='http'||mode=='smb')?(x=>x.split('/').map(encodeURIComponent).join('/')):(x=>x);
  let r;if(mode=='smb')r=`smb://${c.smb_host}/${c.smb_share}/${e(rel)}`;else if(mode=='unc')r=`\\\\${c.smb_host}\\${c.smb_share}\\${rel.replace(/\//g,'\\')}`;
  else if(mode=='local')r=c.source.replace(/[\\/]$/,'')+'\\ABC-123\\ABC-123.mp4';else r=c.custom_prefix.replace(/\/?$/,'/')+e(rel);$('pv').textContent=r}
 async function start(dry){const c=get();c.dry=dry;const r=await (await fetch('/api/start',{method:'POST',body:JSON.stringify(c)})).json();

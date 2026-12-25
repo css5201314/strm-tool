@@ -34,8 +34,11 @@ def build_content(c, src: Path):
     try: rel = PureWindowsPath(str(src)).relative_to(PureWindowsPath(src_root)) if "\\" in src_root or ":" in src_root else Path(src).relative_to(src_root)
     except Exception: rel = Path(src.name)
     parts = list(rel.parts)
-    enc = (lambda s: quote(s, safe="")) if c["encode"] else (lambda s: s)
+    import unicodedata
     mode = c["mode"]
+    parts = [unicodedata.normalize("NFC", x) for x in parts]
+    # Kodi 要求 URL 为严格的 UTF-8 百分号编码(空格/中文/#?%[]&|+ 等都必须编码),否则报错或卡很久
+    enc = (lambda s: quote(s, safe="")) if mode in ("http", "smb") else (lambda s: s)
     if mode == "smb":
         share = c["smb_share"].strip("/\\")
         return "smb://%s/%s/%s" % (c["smb_host"], share, "/".join(enc(p) for p in parts))
